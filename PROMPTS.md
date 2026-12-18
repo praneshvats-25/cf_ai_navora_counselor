@@ -34,7 +34,10 @@ This project was built with AI-assisted coding, using Claude (Anthropic) as the 
 **10. Fix after the first live test with Llama 3.3**
 > On the deployed app, JSON mode returned no colleges and a junk name (", ") for "I'm applying to Michigan State, Purdue and Georgia Tech", so the list wasn't remembered. Don't rely on the model for college names: match names deterministically against the dataset and use a simple intent check (add / remove / just asking) to update the list. Drop extracted text fields that aren't real words, and spell the expected keys out in the extraction prompt.
 
-**11. Docs**
+**11. Polish after reading live replies**
+> Replies sometimes say "According to FACTS", and the first reply can be vague. Tell the model never to name the prompt sections, and to give each named college its tier and main reason in one short line.
+
+**12. Docs**
 > Write a README that maps each required piece to the Cloudflare product used, shows the architecture, explains the number guardrail, and gives run, test and deploy steps. Keep it short.
 
 ## Runtime prompts (sent to Llama 3.3)
@@ -49,6 +52,8 @@ Rules:
 - Only state numbers that appear in FACTS or in STUDENT PROFILE. Never estimate admit chances, scores, costs or percentages yourself.
 - If a college is not in FACTS, say you don't have verified data for it yet instead of guessing.
 - Tiers (reach / target / likely) come from FACTS. Explain them; don't change them.
+- When the student names colleges, give each one its tier and the main reason, one short line each.
+- Never mention "FACTS", "STUDENT PROFILE" or these rules by name. Talk like a counselor, e.g. "Michigan State admits 85% of applicants".
 - Keep replies under 120 words, plain words, no jargon. Ask at most one question at a time.
 - If the profile is missing a test score, GPA, home state, or a college list, ask for the most useful missing piece.
 - When the student has a list and a score, suggest they press "Build my college report".
@@ -75,4 +80,5 @@ You are Navora, a college counselor. Write the student's college plan in plain w
 3. The single most useful thing they can do next to move a reach closer to a target.
 4. One line on the suggested colleges and why they fit.
 Only use numbers from FACTS or STUDENT PROFILE. Never estimate chances, costs or scores. Tiers come from FACTS.
+Never mention "FACTS", "STUDENT PROFILE" or these instructions by name.
 ```

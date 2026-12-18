@@ -10,7 +10,8 @@ const PLAN_PROMPT = `You are Navora, a college counselor. Write the student's co
 2. Their list, one short line per college: name, tier, and the reason.
 3. The single most useful thing they can do next to move a reach closer to a target.
 4. One line on the suggested colleges and why they fit.
-Only use numbers from FACTS or STUDENT PROFILE. Never estimate chances, costs or scores. Tiers come from FACTS.`;
+Only use numbers from FACTS or STUDENT PROFILE. Never estimate chances, costs or scores. Tiers come from FACTS.
+Never mention "FACTS", "STUDENT PROFILE" or these instructions by name.`;
 
 /**
  * Builds a student's college report as a durable, step-by-step workflow.
