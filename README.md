@@ -6,7 +6,7 @@ A high school student chats (or talks) about their grades, test scores, home sta
 
 It's a small slice of [Navora](https://getnavora.net), the college-counseling product I built and run, rebuilt from scratch on Cloudflare's developer platform for this assignment.
 
-**Live demo:** _link added after deploy_
+**Live demo:** https://cf-ai-navora-counselor.cf-ai-navora-counselor.workers.dev
 
 ## How it covers the assignment
 
@@ -38,7 +38,7 @@ Workers AI: Llama 3.3 70B  +  College Scorecard data (src/data/colleges.json)
 Counseling advice is only useful if the numbers are real. An LLM will happily say "you have a 72% chance" or invent a tuition figure, so this app separates **facts** from **writing**:
 
 1. **Facts are computed, not generated.** Admit rates, SAT/ACT middle-50% ranges, tuition, graduation rates and earnings come from the U.S. Department of Education's College Scorecard (147 colleges, pulled with `scripts/fetch-colleges.mjs`). The reach/target/likely tier comes from a transparent rule in `src/colleges.ts`, not from the model.
-2. **Scores are parsed deterministically.** SAT, ACT, GPA, state and budget are read with plain parsing (`src/extract.ts`). The LLM (JSON mode) only fills fuzzy fields like intended major or which colleges to add, and deterministic values always win.
+2. **Scores and colleges are parsed deterministically.** SAT, ACT, GPA, state and budget are read with plain parsing, and college names are matched against the dataset (`src/extract.ts`, `src/colleges.ts`). The LLM (JSON mode) only fills fuzzy fields like intended major, and deterministic values always win.
 3. **Every reply is checked.** `src/guardrail.ts` pulls every number out of the model's answer and checks it against the facts it was given and what the student said. If anything is unsupported, the model gets one retry with the offending numbers named. If it still fails, the user gets a deterministic summary of verified facts instead.
 
 The plan in the workflow goes through the same check, and the UI labels when a fallback was used.

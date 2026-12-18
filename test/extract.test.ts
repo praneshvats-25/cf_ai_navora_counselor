@@ -36,3 +36,23 @@ describe("applyUpdate", () => {
     expect(toStateCode("Narnia")).toBeUndefined();
   });
 });
+
+describe("listIntent and cleanText", () => {
+  it("tells adding, removing and asking apart", async () => {
+    const { listIntent } = await import("../src/extract");
+    expect(listIntent("I'm applying to Michigan State, Purdue and Georgia Tech.", 3)).toBe("add");
+    expect(listIntent("Purdue, Rice and UCLA", 3)).toBe("add");
+    expect(listIntent("Drop Georgia Tech from my list", 1)).toBe("remove");
+    expect(listIntent("What about UCLA?", 1)).toBeNull();
+  });
+
+  it("drops junk the model returns for text fields", async () => {
+    const { cleanText } = await import("../src/extract");
+    expect(cleanText(", ", 60)).toBeUndefined();
+    expect(cleanText("  Maya ", 60)).toBe("Maya");
+    expect(cleanText(42, 60)).toBeUndefined();
+    const p = applyUpdate(emptyProfile(), { name: ", ", intendedMajor: "Computer Science" }, {});
+    expect(p.name).toBeUndefined();
+    expect(p.intendedMajor).toBe("Computer Science");
+  });
+});

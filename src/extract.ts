@@ -50,6 +50,25 @@ export function toStateCode(s: string | undefined): string | undefined {
   return STATES[t.toLowerCase()];
 }
 
+const ADD_RE = /\b(apply(?:ing)?|applied|interested|considering|thinking (?:about|of)|looking at|on my list|add|dream school|want to (?:go|attend)|wanna go|i like|i love|visit(?:ed|ing)?|early (?:decision|action))\b/i;
+const REMOVE_RE = /\b(remove|drop|take (?:it |them )?off|cross (?:it |them )?off|not interested|no longer|don'?t want|do not want|ruled out|instead of)\b/i;
+
+/** Whether a message is adding colleges to the list, removing them, or just asking about them. */
+export function listIntent(text: string, mentionedCount: number): "add" | "remove" | null {
+  if (REMOVE_RE.test(text)) return "remove";
+  if (ADD_RE.test(text)) return "add";
+  // A bare list ("Purdue, Rice and UCLA") with no question is an add.
+  if (mentionedCount >= 2 && !text.includes("?")) return "add";
+  return null;
+}
+
+/** Keeps a model-extracted text field only if it looks like real words. */
+export const cleanText = (s: unknown, max: number) => {
+  if (typeof s !== "string") return undefined;
+  const t = s.trim().replace(/\s+/g, " ");
+  return /[A-Za-z]{2,}/.test(t) && t.length <= max ? t : undefined;
+};
+
 /**
  * Deterministic parsing for the numbers that matter most. Scores are never left to the model:
  * a misread SAT changes every tier.
@@ -83,23 +102,23 @@ export function parseNumbers(text: string): ProfileUpdate {
 /** Applies an update. Deterministic numbers win over anything the model extracted. */
 export function applyUpdate(profile: StudentProfile, llm: ProfileUpdate, exact: ProfileUpdate): StudentProfile {
   const p: StudentProfile = { ...profile, colleges: [...profile.colleges], unmatchedColleges: [...profile.unmatchedColleges] };
-  if (llm.name) p.name = llm.name.slice(0, 60);
-  if (llm.gradeLevel) p.gradeLevel = llm.gradeLevel.slice(0, 30);
-  if (llm.intendedMajor) p.intendedMajor = llm.intendedMajor.slice(0, 60);
-  const state = exact.homeState ?? toStateCode(llm.homeState);
+  p.name = cleanText(llm.name, 60) ?? p.name;
+  p.gradeLevel = cleanText(llm.gradeLevel, 30) ?? p.gradeLevel;
+  p.intendedMajor = cleanText(llm.intendedMajor, 60) ?? p.intendedMajor;
+  const state = exact.homeState ?? toStateCode(cleanText(llm.homeState, 30));
   if (state) p.homeState = state;
-  const budget = exact.budgetPerYear ?? llm.budgetPerYear;
+  const budget = exact.budgetPerYear ?? (typeof llm.budgetPerYear === "number" ? llm.budgetPerYear : undefined);
   if (budget && budget > 0 && budget < 200000) p.budgetPerYear = Math.round(budget);
   if (exact.gpa !== undefined) p.gpa = exact.gpa;
   if (exact.sat !== undefined) p.sat = exact.sat;
   if (exact.act !== undefined) p.act = exact.act;
 
-  for (const name of llm.addColleges ?? []) {
+  for (const name of (llm.addColleges ?? []).filter((n) => cleanText(n, 80))) {
     const c = findCollege(name);
     if (c && !p.colleges.includes(c.id)) p.colleges.push(c.id);
     if (!c && !p.unmatchedColleges.includes(name)) p.unmatchedColleges.push(name.slice(0, 80));
   }
-  for (const name of llm.removeColleges ?? []) {
+  for (const name of (llm.removeColleges ?? []).filter((n) => cleanText(n, 80))) {
     const c = findCollege(name);
     if (c) p.colleges = p.colleges.filter((id) => id !== c.id);
     p.unmatchedColleges = p.unmatchedColleges.filter((n) => n.toLowerCase() !== name.toLowerCase());

@@ -1,6 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
 import { classify, displayName, getCollege, mentionedColleges, DATA_DATE } from "./colleges";
-import { applyUpdate, parseNumbers, PROFILE_UPDATE_SCHEMA, type ProfileUpdate } from "./extract";
+import { applyUpdate, listIntent, parseNumbers, PROFILE_UPDATE_SCHEMA, type ProfileUpdate } from "./extract";
 import { allowedNumbers, checkNumbers } from "./guardrail";
 import { complete, extractJson, type LlmMessage } from "./llm";
 import { emptyProfile, type ChatMessage, type CollegeFit, type Env, type Report, type StudentProfile } from "./types";
@@ -83,13 +83,21 @@ export class CounselorAgent extends DurableObject<Env> {
         [
           {
             role: "system",
-            content:
-              "Extract only what the student states about themselves in their latest message. Leave fields out when not stated. Colleges go in addColleges only if the student wants them on their list (applying, interested, considering).",
+            content: `Extract only what the student states about themselves in their latest message, as JSON with these optional keys: name, gradeLevel, homeState (two-letter code), intendedMajor, budgetPerYear (number), addColleges (college names they want on their list: applying, interested, considering), removeColleges (college names they want off their list). Leave a key out when it isn't stated. Never put placeholders or punctuation in a field.`,
           },
           { role: "user", content: text },
         ],
         PROFILE_UPDATE_SCHEMA,
-      )) ?? { addColleges: this.env.MOCK_AI === "1" ? mentionedColleges(text).map((c) => c.name) : [] };
+      )) ?? {};
+
+    // The model can miss college names, so also match names deterministically against the data.
+    const named = mentionedColleges(text).map((c) => c.name);
+    const intent = listIntent(text, named.length);
+    if (intent === "add") llmUpdate.addColleges = [...(llmUpdate.addColleges ?? []), ...named];
+    if (intent === "remove") {
+      llmUpdate.removeColleges = [...(llmUpdate.removeColleges ?? []), ...named];
+      llmUpdate.addColleges = [];
+    }
     const profile = applyUpdate(before, llmUpdate, exact);
     this.saveProfile(profile);
 

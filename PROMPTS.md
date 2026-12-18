@@ -31,7 +31,10 @@ This project was built with AI-assisted coding, using Claude (Anthropic) as the 
 **9. Fixes found while testing**
 > "middle 50%" was being flagged as an invented number, so treat it and percentile words as vocabulary. Show clean college names ("Georgia Institute of Technology" instead of "-Main Campus"). Only return status and error from the workflow status endpoint. When scanning free text for colleges, match the longest name first so "Michigan State" doesn't also match "Michigan", and ignore nicknames that are also state names.
 
-**10. Docs**
+**10. Fix after the first live test with Llama 3.3**
+> On the deployed app, JSON mode returned no colleges and a junk name (", ") for "I'm applying to Michigan State, Purdue and Georgia Tech", so the list wasn't remembered. Don't rely on the model for college names: match names deterministically against the dataset and use a simple intent check (add / remove / just asking) to update the list. Drop extracted text fields that aren't real words, and spell the expected keys out in the extraction prompt.
+
+**11. Docs**
 > Write a README that maps each required piece to the Cloudflare product used, shows the architecture, explains the number guardrail, and gives run, test and deploy steps. Keep it short.
 
 ## Runtime prompts (sent to Llama 3.3)
@@ -54,7 +57,7 @@ Rules:
 **Profile extraction** (JSON mode, schema in `src/extract.ts`):
 
 ```
-Extract only what the student states about themselves in their latest message. Leave fields out when not stated. Colleges go in addColleges only if the student wants them on their list (applying, interested, considering).
+Extract only what the student states about themselves in their latest message, as JSON with these optional keys: name, gradeLevel, homeState (two-letter code), intendedMajor, budgetPerYear (number), addColleges (college names they want on their list: applying, interested, considering), removeColleges (college names they want off their list). Leave a key out when it isn't stated. Never put placeholders or punctuation in a field.
 ```
 
 **Guardrail retry**, appended when a reply has unsupported numbers:
