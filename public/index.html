@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Navora Counselor on Cloudflare</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <header>
+    <div class="brand">Navora <span>counselor</span></div>
+    <p class="tag">A college counselor that never makes up a number. Built on Cloudflare Workers AI, Durable Objects and Workflows.</p>
+  </header>
+
+  <main>
+    <section class="chat" aria-label="Chat">
+      <div id="messages" class="messages" aria-live="polite"></div>
+      <form id="composer" class="composer">
+        <button type="button" id="mic" class="icon" title="Speak (voice input)" aria-label="Speak">🎙</button>
+        <input id="input" autocomplete="off" maxlength="2000"
+               placeholder="e.g. I'm a junior from Michigan, 1400 SAT, applying to Michigan State, Purdue and Georgia Tech" />
+        <button type="submit" id="send">Send</button>
+      </form>
+    </section>
+
+    <aside class="side" aria-label="What I remember">
+      <h2>What I remember</h2>
+      <dl id="profile" class="profile"></dl>
+
+      <h2>Your list</h2>
+      <ul id="fits" class="fits"><li class="muted">Name a few colleges in the chat.</li></ul>
+
+      <button id="report" class="primary">Build my college report</button>
+      <div id="reportStatus" class="muted small"></div>
+      <div id="reportBody" class="report"></div>
+
+      <p class="muted small">Data: U.S. Dept. of Education College Scorecard, pulled <span id="dataAsOf"></span>.
+        <button id="reset" class="link">Start over</button></p>
+    </aside>
+  </main>
+
+  <script src="/app.js" type="module"></script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+{
+  "name": "cf-ai-navora-counselor",
+  "version": "0.1.0",
+  "private": true,
+  "description": "An AI college counselor on Cloudflare: Workers AI (Llama 3.3), Durable Objects memory, Workflows, and a chat + voice UI.",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "dev:offline": "wrangler dev --env offline",
+    "deploy": "wrangler deploy",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "data": "node scripts/fetch-colleges.mjs"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261217.1",
+    "typescript": "^5.9.0",
+    "vitest": "^3.2.0",
+    "wrangler": "^4.56.0"
+  }
+}

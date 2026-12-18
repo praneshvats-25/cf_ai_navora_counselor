@@ -1,0 +1,40 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "cf-ai-navora-counselor",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+
+  // Static chat UI (public/), served before the Worker for any matching path.
+  "assets": { "directory": "./public", "binding": "ASSETS" },
+
+  // LLM: Llama 3.3 70B on Workers AI.
+  "ai": { "binding": "AI" },
+
+  // Memory / state: one SQLite-backed Durable Object per student.
+  "durable_objects": {
+    "bindings": [{ "name": "COUNSELOR", "class_name": "CounselorAgent" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["CounselorAgent"] }],
+
+  // Coordination: a durable, retryable multi-step workflow that builds the college report.
+  "workflows": [
+    { "name": "college-report", "binding": "REPORT_WORKFLOW", "class_name": "CollegeReportWorkflow" }
+  ],
+
+  // `npm run dev:offline`: same app with no Cloudflare account needed. Workers AI is replaced by
+  // a stub that only restates verified facts (see src/llm.ts), so memory, the workflow and the
+  // number guardrail can be exercised locally.
+  "env": {
+    "offline": {
+      "vars": { "MOCK_AI": "1" },
+      "durable_objects": {
+        "bindings": [{ "name": "COUNSELOR", "class_name": "CounselorAgent" }]
+      },
+      "workflows": [
+        { "name": "college-report-offline", "binding": "REPORT_WORKFLOW", "class_name": "CollegeReportWorkflow" }
+      ]
+    }
+  }
+}
